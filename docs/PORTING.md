@@ -29,6 +29,14 @@ All four keep the Linux build byte-for-byte the same by default.
 - **Python.** `plc_main` links `libpython3.13` for Python plugins. QNX ships it in the SDP; the demo
   copies only the `.so` to the target. No Python plugin is loaded.
 
+## Changing the program while running
+
+`scripts/load-program.sh` uploads a program `.so` and runs `tools/plc-load.sh` on the target: STOP,
+wait for STOPPED, replace `build/libplc_*.so`, START. It is the same sequence the upstream webserver
+uses, without Python. The `plc_main` process stays up while the program changes. Plugins
+are reloaded on START (upstream behaviour), so a Modbus client is disconnected once and has to
+reconnect.
+
 ## Out of scope
 
 The upstream Flask webserver and the editor upload path. Programs are compiled on the host

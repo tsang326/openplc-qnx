@@ -12,11 +12,12 @@ put() { $SSH "cat > '$DIR/$2'" < "$1"; }
 $SSH "slay -f plc_main 2>/dev/null; sleep 2; mkdir -p $DIR/build/plugins $DIR/conf $DIR/lib"
 put "$OUT/plc_main" plc_main
 put "$OUT/plcctl" plcctl
+put "$ROOT/tools/plc-load.sh" plc-load.sh
 put "$OUT/build/plugins/libmodbus_tcp_plugin.so" build/plugins/libmodbus_tcp_plugin.so
 [ -f "$OUT/build/libplc_program.so" ] && put "$OUT/build/libplc_program.so" build/libplc_program.so
 [ -n "${PY_LIB:-}" ] && put "$PY_LIB" lib/libpython3.13.so.1.0
 put "$ROOT/conf/modbus_tcp.conf" conf/modbus_tcp.conf
 put "$ROOT/conf/plugins.conf" plugins.conf
 put "$ROOT/conf/plugins.conf" plugins_default.conf
-$SSH "cd $DIR && chmod +x plc_main plcctl && for f in build/libplc_*.so; do [ \"\$f\" = build/libplc_program.so ] || mv \"\$f\" /tmp/; done; \\
+$SSH "cd $DIR && chmod +x plc_main plcctl plc-load.sh && for f in build/libplc_*.so; do [ \"\$f\" = build/libplc_program.so ] || mv \"\$f\" /tmp/; done; \\
   (LD_LIBRARY_PATH=$DIR/lib nohup ./plc_main --print-logs > plc.log 2>&1 &); sleep 4; ./plcctl STATUS"

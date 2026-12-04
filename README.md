@@ -29,6 +29,7 @@ source ~/qnx800/qnxsdp-env.sh
 scripts/build-qnx.sh program                  # out/aarch64le/
 scripts/deploy.sh                             # copy to the target over SSH and start
 python tools/mbcheck.py                       # watch coil 0 toggle from the host
+scripts/load-program.sh <program.so>          # swap the program while the runtime keeps running
 ```
 
 ## Licence
