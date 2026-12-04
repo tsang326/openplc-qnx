@@ -1,0 +1,11 @@
+upstream/
+out/
+.cache/
+*.o
+*.so
+node_modules/
+.DS_Store
+# never commit QNX SDP files, headers, libs or images (QNX licence 4.6(g))
+qnx800/
+*.ifs
+*.vmdk

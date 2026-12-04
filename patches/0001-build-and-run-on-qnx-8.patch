@@ -1,0 +1,176 @@
+diff --git a/core/src/drivers/plugins/native/ethercat/etherdog_link.h b/core/src/drivers/plugins/native/ethercat/etherdog_link.h
+index b7a3d37..4ea5258 100644
+--- a/core/src/drivers/plugins/native/ethercat/etherdog_link.h
++++ b/core/src/drivers/plugins/native/ethercat/etherdog_link.h
+@@ -29,7 +29,8 @@
+ #define EDL_MAX_REPLY (64u * 1024u * 1024u)
+ 
+ /** Default location of the session file the webserver writes before starting plc_main. */
+-#define EDL_SESSION_FILE "/run/runtime/etherdog.json"
++#include "../../../../plc_app/runtime_paths.h"
++#define EDL_SESSION_FILE OPENPLC_RUN_DIR "/etherdog.json"
+ 
+ typedef struct {
+     char control[160];   /* "unix:<path>" or "tcp:127.0.0.1:<port>" */
+diff --git a/core/src/drivers/plugins/native/hmi/hmi_host.c b/core/src/drivers/plugins/native/hmi/hmi_host.c
+index 133d6aa..8aca6a9 100644
+--- a/core/src/drivers/plugins/native/hmi/hmi_host.c
++++ b/core/src/drivers/plugins/native/hmi/hmi_host.c
+@@ -52,8 +52,9 @@
+ 
+ /* The socket lives in a directory only this process's user can enter, so its own mode does not
+  * matter. */
++#include "../../../../plc_app/runtime_paths.h"
+ #ifndef HMI_SOCKET_DIR
+-#define HMI_SOCKET_DIR "/run/runtime/hmi"
++#define HMI_SOCKET_DIR OPENPLC_RUN_DIR "/hmi"
+ #endif
+ #ifndef HMI_SOCKET_PATH
+ #define HMI_SOCKET_PATH HMI_SOCKET_DIR "/hmi.socket"
+diff --git a/core/src/plc_app/runtime_paths.h b/core/src/plc_app/runtime_paths.h
+new file mode 100644
+index 0000000..747b870
+--- /dev/null
++++ b/core/src/plc_app/runtime_paths.h
+@@ -0,0 +1,16 @@
++// SPDX-License-Identifier: GPL-3.0-only
++#ifndef RUNTIME_PATHS_H
++#define RUNTIME_PATHS_H
++
++/* Directory for the runtime's sockets and marker files. Override at build time
++ * with -DOPENPLC_RUN_DIR=\"/some/dir\". On QNX there is no /run and the root
++ * filesystem is usually a read-only image, so the default moves to /tmp. */
++#ifndef OPENPLC_RUN_DIR
++#if defined(__QNXNTO__)
++#define OPENPLC_RUN_DIR "/tmp/runtime"
++#else
++#define OPENPLC_RUN_DIR "/run/runtime"
++#endif
++#endif
++
++#endif /* RUNTIME_PATHS_H */
+diff --git a/core/src/plc_app/task_policy.h b/core/src/plc_app/task_policy.h
+index e271cf3..56c7036 100644
+--- a/core/src/plc_app/task_policy.h
++++ b/core/src/plc_app/task_policy.h
+@@ -52,7 +52,8 @@ extern "C"
+ 
+ /* Written before the watchdog exit and consumed at the next boot, which then
+  * starts in safe mode reporting ERROR even when the exit code was not seen. */
+-#define PLC_WATCHDOG_FAULT_MARKER "/run/runtime/watchdog_fault"
++#include "runtime_paths.h"
++#define PLC_WATCHDOG_FAULT_MARKER OPENPLC_RUN_DIR "/watchdog_fault"
+ 
+ /* Fault context written into the marker when the safe-mode boot's outputs-off
+  * itself hangs; the next boot then skips it instead of looping. */
+diff --git a/core/src/plc_app/unix_socket.c b/core/src/plc_app/unix_socket.c
+index c4298ba..99ac241 100644
+--- a/core/src/plc_app/unix_socket.c
++++ b/core/src/plc_app/unix_socket.c
+@@ -124,7 +124,7 @@ static bool spawn_transition_worker(PLCState target)
+         free(arg);
+         return false;
+     }
+-    struct sched_param sp = {.sched_priority = 0};
++    struct sched_param sp = {.sched_priority = sched_get_priority_min(SCHED_OTHER)};
+     if (pthread_attr_setinheritsched(&attr, PTHREAD_EXPLICIT_SCHED) != 0 ||
+         pthread_attr_setschedpolicy(&attr, SCHED_OTHER) != 0 ||
+         pthread_attr_setschedparam(&attr, &sp) != 0)
+diff --git a/core/src/plc_app/unix_socket.h b/core/src/plc_app/unix_socket.h
+index bb74a1c..9b8b742 100644
+--- a/core/src/plc_app/unix_socket.h
++++ b/core/src/plc_app/unix_socket.h
+@@ -8,7 +8,8 @@
+ 
+ #include "plc_state_manager.h"
+ 
+-#define SOCKET_PATH "/run/runtime/plc_runtime.socket"
++#include "runtime_paths.h"
++#define SOCKET_PATH OPENPLC_RUN_DIR "/plc_runtime.socket"
+ #define COMMAND_BUFFER_SIZE 8192
+ #define MAX_RESPONSE_SIZE 65536
+ #define MAX_CLIENTS 1
+diff --git a/core/src/plc_app/utils/log.h b/core/src/plc_app/utils/log.h
+index 65621b7..1956e49 100644
+--- a/core/src/plc_app/utils/log.h
++++ b/core/src/plc_app/utils/log.h
+@@ -10,7 +10,8 @@
+ extern "C" {
+ #endif
+ 
+-#define LOG_SOCKET_PATH "/run/runtime/log_runtime.socket"
++#include "../runtime_paths.h"
++#define LOG_SOCKET_PATH OPENPLC_RUN_DIR "/log_runtime.socket"
+ 
+ typedef enum {
+     LOG_LEVEL_DEBUG,
+diff --git a/core/src/plc_app/utils/utils.c b/core/src/plc_app/utils/utils.c
+index e338963..e865c61 100644
+--- a/core/src/plc_app/utils/utils.c
++++ b/core/src/plc_app/utils/utils.c
+@@ -19,7 +19,9 @@
+ #if !defined(__CYGWIN__) && !defined(__MSYS__)
+ #include <sched.h>
+ #include <sys/mman.h>
++#ifdef __linux__
+ #include <sys/prctl.h>
++#endif
+ #define HAS_REALTIME_FEATURES 1
+ #else
+ #define HAS_REALTIME_FEATURES 0
+@@ -98,6 +100,7 @@ void set_realtime_priority(void)
+ 
+     // Default timer slack (50us) directly becomes wake-up jitter on
+     // clock_nanosleep(TIMER_ABSTIME). PR_SET_TIMERSLACK is per-thread.
++#ifdef __linux__
+     if (prctl(PR_SET_TIMERSLACK, 1UL, 0, 0, 0) != 0)
+     {
+         log_warn("PR_SET_TIMERSLACK failed: %s", strerror(errno));
+@@ -106,6 +109,7 @@ void set_realtime_priority(void)
+     {
+         log_info("Timer slack reduced to 1ns for PLC thread");
+     }
++#endif
+ #else
+     // Real-time scheduling not available on MSYS2/Cygwin
+     log_info("Real-time scheduling not available on this platform");
+diff --git a/scripts/Makefile.strucpp b/scripts/Makefile.strucpp
+index 8420111..072829e 100644
+--- a/scripts/Makefile.strucpp
++++ b/scripts/Makefile.strucpp
+@@ -22,6 +22,7 @@ RUNTIME_SHIM  := core/strucpp_runtime/runtime_v4_entry.cpp
+ RETAIN_PROBE  := core/strucpp_runtime/retain_probe.cpp
+ PYTHON_LOADER := core/src/plc_app/python_loader.c
+ BUILD_DIR     := build
++PLC_LDLIBS    ?= -lpthread -lrt
+ 
+ # Use ccache transparently when installed. Falls back to the raw
+ # compiler binary on systems without it. The wrapper sits in front
+@@ -41,7 +42,8 @@ CXX_BIN := g++
+ # compile time on a Pi 4. Hot paths (FB locks, image-tables binding,
+ # scan-cycle housekeeping) live in the plc_app/ tree built separately
+ # at higher optimization. -pipe avoids temp files between cc1plus and
+-# as for an additional 5–10% win.
++# as for an additional 5–10% win (PIPE_FLAG= turns it off: QNX qcc rejects it).
++PIPE_FLAG ?= -pipe
+ # -DSTRUCPP_THREADED selects the threaded codegen: each VAR_EXTERNAL access
+ # locks that shared global's own std::mutex (strucpp GlobalVar<V>) instead of
+ # copying to per-program private storage, plus a located_range() override. This
+@@ -79,7 +81,7 @@ CXX_BIN := g++
+ # preserve. Verified on an SLM-RP4: with the flag the .so leaves
+ # /proc/<pid>/maps on every stop and re-maps fresh on every start; without it,
+ # it never leaves -- one build's image stays pinned for the life of the process.
+-CXXFLAGS := -std=c++17 -O1 -pipe -fPIC -Wall -DSTRUCPP_THREADED -fno-gnu-unique -MMD -MP \
++CXXFLAGS := -std=c++17 -O1 $(PIPE_FLAG) -fPIC -Wall -DSTRUCPP_THREADED -fno-gnu-unique -MMD -MP \
+             -Wno-unknown-pragmas -Wno-deprecated-declarations \
+             -I $(GENERATED_DIR) -I $(RUNTIME_INC) -I $(PYTHON_INC)
+ 
+@@ -169,7 +171,7 @@ all: $(LIBPLC)
+ # objects are interchangeable. -lpthread / -lrt match the historical
+ # compile.sh.
+ $(LIBPLC): $(GEN_OBJ) $(SHIM_OBJ) $(EXTRA_OBJS) | $(BUILD_DIR)
+-	g++ -shared -fPIC -o $@ $^ -lpthread -lrt
++	$(CXX) -shared -fPIC -o $@ $^ $(PLC_LDLIBS)
+ 	@echo "[INFO] Build complete: $@"
+ 
+ # Generated TUs from the editor's upload. Force-include iec_python.h
