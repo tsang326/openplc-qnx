@@ -139,18 +139,9 @@ priority is 1 (QNX 8.0 *Getting Started*,
 [Prioritization](https://qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.getting_started/topic/s1_procs_Prioritization.html);
 *Programmer's Guide*,
 [Priority range](https://qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.prog/topic/overview_Priority_range.html)),
-so `pthread_create` returns `EINVAL`. Ask the target what it allows; [`tickd/prio.c`](tickd/prio.c)
-prints it:
-
-```console
-# ./prio
-SCHED_OTHER 1..253
-SCHED_FIFO  1..253
-SCHED_RR    1..253
-```
-
-This was printed by a root process; unprivileged threads get a smaller range (1 to 63 by default,
-per the Programmer's Guide). Don't hard-code a number; ask for the lowest the policy allows:
+so `pthread_create` returns `EINVAL`. [`tickd/prio.c`](tickd/prio.c) prints each policy's range
+on your target; for `SCHED_OTHER` it starts at 1, as the docs say. Unprivileged threads get 1 to 63
+by default (Programmer's Guide). Don't hard-code a number; ask for the lowest the policy allows:
 
 ```c
 rc = start_thread(&ctl, control, SCHED_OTHER, sched_get_priority_min(SCHED_OTHER));
