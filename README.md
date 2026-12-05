@@ -23,8 +23,7 @@ Built and tested on QNX 8.0, aarch64le, QEMU `virt` machine, with `qcc` from the
   issue and PRs were opened on 2026-12-03; this repository's first commit is dated 2026-12-04. Details in
   [PORTING.md](docs/PORTING.md#prior-work).
 
-Made for the QNX Global Hackathon 2026. The code, tests and documentation were written with an AI
-coding assistant (Claude); the project, its scope and its limits were chosen by the author.
+Made for the QNX Global Hackathon 2026. The code, tests, documentation, images and video were written by an AI coding assistant (Claude) at the author's direction; the author chose or approved the project, its scope and its limits.
 
 ## Layout
 
