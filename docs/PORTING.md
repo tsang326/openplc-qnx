@@ -24,7 +24,7 @@ The runtime core is POSIX C/C++ (pthreads, `SCHED_FIFO`, `clock_nanosleep`, `dlo
 | # | Where | What broke on QNX | Change |
 |---|---|---|---|
 | 1 | `plc_app/utils/utils.c` | `<sys/prctl.h>` and `PR_SET_TIMERSLACK` are Linux-only | behind `#ifdef __linux__` (QNX has no timer slack to reduce) |
-| 2 | `plc_app/unix_socket.c` | the control-socket thread asks for `SCHED_OTHER` with priority 0. Linux accepts 0; on QNX the valid range for `SCHED_OTHER` starts at 1, so `pthread_create` fails with `EINVAL` | use `sched_get_priority_min(SCHED_OTHER)`, which is 0 on Linux and so changes nothing there |
+| 2 | `plc_app/unix_socket.c` | the worker thread that carries out a START or STOP asks for `SCHED_OTHER` with priority 0. Linux accepts 0; on QNX the valid range for `SCHED_OTHER` starts at 1, so `pthread_create` fails with `EINVAL` and the state change does not happen | use `sched_get_priority_min(SCHED_OTHER)`, which is 0 on Linux and so changes nothing there |
 | 3 | 5 headers | sockets and marker files hardcoded under `/run/runtime`. QNX has no `/run`, and `/` is usually a read-only boot image | one `OPENPLC_RUN_DIR` in `plc_app/runtime_paths.h`; `/run/runtime` on Linux, `/tmp/runtime` on QNX, overridable with `-DOPENPLC_RUN_DIR=...` |
 | 4 | `scripts/Makefile.strucpp` | `-pipe` is rejected by `qcc` for C++; the link line hardcoded `g++` and `-lpthread -lrt` (both in libc on QNX) | `PIPE_FLAG ?= -pipe`, link with `$(CXX)`, `PLC_LDLIBS ?= -lpthread -lrt` |
 
