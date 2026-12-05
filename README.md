@@ -12,6 +12,7 @@ Built and tested on QNX 8.0, aarch64le, QEMU `virt` machine, with `qcc` from the
   were tried. 7 run on QNX unchanged, and 3 of those had their outputs checked against their
   source. For the 5 that fail, the table gives the reason.
 - **[Porting notes](docs/PORTING.md)**: what had to change and why.
+- **[Running it in QEMU](docs/QEMU.md)**: image, boot, deploy.
 - **Prior work.** Zen-cronic ported the runtime core to QNX 8.0 first
   ([openplc-runtime#287](https://github.com/Autonomy-Logic/openplc-runtime/issues/287),
   [#288](https://github.com/Autonomy-Logic/openplc-runtime/pull/288),
@@ -34,6 +35,7 @@ Made for the QNX Global Hackathon 2026.
 | `tools/mbcheck.py` | Modbus client check run from the host (pymodbus) |
 | `tools/iocheck.py` | drives a program's inputs over Modbus and checks its outputs |
 | `programs/third-party.txt` | the third-party programs, pinned by commit (not copied here) |
+| `host/` | Dockerfile for the SDP tools on a Mac, QEMU boot script |
 | `examples/blink/` | sample program: TON toggles `%QX0.0` every 500 ms, scan counter in `%QW0` |
 
 ## Build
