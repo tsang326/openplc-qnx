@@ -15,7 +15,7 @@ index 08d2ba5..b6b8985 100644
  # bookkeeping) are lowered to libatomic calls on 32-bit targets such as armv7
  # (Raspberry Pi OS 32-bit / Raspbian), producing link errors like:
 diff --git a/core/src/plc_app/utils/log.c b/core/src/plc_app/utils/log.c
-index 8d99dc6..54e8be6 100644
+index 8d99dc6..5e2d345 100644
 --- a/core/src/plc_app/utils/log.c
 +++ b/core/src/plc_app/utils/log.c
 @@ -15,6 +15,10 @@
@@ -29,15 +29,14 @@ index 8d99dc6..54e8be6 100644
  
  static LogLevel current_level    = LOG_LEVEL_INFO;
  static pthread_mutex_t log_mutex = PTHREAD_MUTEX_INITIALIZER;
-@@ -28,6 +32,44 @@ __attribute__((constructor)) static void log_mutex_init_pi(void)
+@@ -28,6 +32,43 @@ __attribute__((constructor)) static void log_mutex_init_pi(void)
  
  extern volatile sig_atomic_t keep_running;
  
 +#ifdef __QNXNTO__
 +/* On QNX every message also goes to the system logger (slog2), so the runtime
 + * can be followed with `slog2info -b openplc_runtime` with no webserver
-+ * listening on the log socket. slog2 writes to shared memory and needs no
-+ * message pass per line. */
++ * listening on the log socket. */
 +static slog2_buffer_t slog_buffer;
 +static atomic_bool slog_ready;
 +
@@ -74,7 +73,7 @@ index 8d99dc6..54e8be6 100644
  void log_set_level(LogLevel level)
  {
      current_level = level;
-@@ -43,6 +85,9 @@ int log_buffer_end   = 0;
+@@ -43,6 +84,9 @@ int log_buffer_end   = 0;
  void *log_thread_management(void *arg)
  {
      char *unix_socket_path = (char *)arg;
@@ -84,7 +83,7 @@ index 8d99dc6..54e8be6 100644
  
      while (keep_running)
      {
-@@ -52,7 +97,9 @@ void *log_thread_management(void *arg)
+@@ -52,7 +96,9 @@ void *log_thread_management(void *arg)
              socket_fd = socket(AF_UNIX, SOCK_STREAM, 0);
              if (socket_fd < 0)
              {
@@ -95,7 +94,7 @@ index 8d99dc6..54e8be6 100644
                  // Wait before retrying
                  sleep(1);
                  continue;
-@@ -63,10 +110,19 @@ void *log_thread_management(void *arg)
+@@ -63,10 +109,19 @@ void *log_thread_management(void *arg)
              strncpy(addr.sun_path, unix_socket_path, sizeof(addr.sun_path) - 1);
              if (connect(socket_fd, (struct sockaddr *)&addr, sizeof(addr)) == -1)
              {
@@ -116,7 +115,7 @@ index 8d99dc6..54e8be6 100644
          }
  
          // Wait before rechecking the connection
-@@ -115,6 +171,10 @@ int log_init(char *unix_socket_path)
+@@ -115,6 +170,10 @@ int log_init(char *unix_socket_path)
      }
      strcpy(path_copy, unix_socket_path);
  
@@ -127,7 +126,7 @@ index 8d99dc6..54e8be6 100644
      // Create the logging thread
      pthread_t thread_id;
      if (pthread_create(&thread_id, NULL, log_thread_management, path_copy) != 0)
-@@ -181,6 +241,10 @@ static void log_write(LogLevel level, const char *fmt, va_list args)
+@@ -181,6 +240,10 @@ static void log_write(LogLevel level, const char *fmt, va_list args)
      // Format the log message in JSON format; the message is escaped so quotes cannot break it
      char text[LOG_MESSAGE_SIZE];
      vsnprintf(text, sizeof(text), fmt, args);

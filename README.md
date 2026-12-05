@@ -13,6 +13,7 @@ Built and tested on QNX 8.0, aarch64le, QEMU `virt` machine, with `qcc` from the
   source. For the 5 that fail, the table gives the reason.
 - **[Porting notes](docs/PORTING.md)**: what had to change and why.
 - **[Running it in QEMU](docs/QEMU.md)**: image, boot, deploy.
+- **[Codelab: port a Linux C daemon to QNX 8.0](codelab/README.md)**: the porting problems met here, on a 120-line daemon you fix step by step.
 - **Prior work.** Zen-cronic ported the runtime core to QNX 8.0 first
   ([openplc-runtime#287](https://github.com/Autonomy-Logic/openplc-runtime/issues/287),
   [#288](https://github.com/Autonomy-Logic/openplc-runtime/pull/288),
