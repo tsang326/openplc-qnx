@@ -14,7 +14,7 @@ over Modbus and every output matched what the program's source says it should do
 
 | Program | Source (author / repository, pinned commit) | Licence | ST → C++ | q++ build (host) | Runs | I/O checked |
 |---|---|---|---|---|---|---|
-| Two-tank drain (generated from SLC 5/04 ladder by the upstream Rungstone tool; published as a draft for engineer review) | [arunvenkatadri/rungstone](https://github.com/arunvenkatadri/rungstone/blob/cd8675fa70eb7c3ed85b03a622377e56ece8c570/fixtures/plc/two_tank/openplc/two_tank_openplc.st) | MIT | yes | yes | yes | yes, 9 steps |
+| Two-tank drain (generated from SLC 5/04 ladder by the upstream Rungstone tool, a Claude plugin; published as a draft for engineer review) | [arunvenkatadri/rungstone](https://github.com/arunvenkatadri/rungstone/blob/cd8675fa70eb7c3ed85b03a622377e56ece8c570/fixtures/plc/two_tank/openplc/two_tank_openplc.st) | MIT | yes | yes | yes | yes, 9 steps |
 | Tank refill / compressor (CybICS) | [mniedermaier/CybICS](https://github.com/mniedermaier/CybICS/blob/e487370feb9e68b856eac883ec9551b17a2a52d0/software/OpenPLC/cybICS.st) | MIT | yes | yes | yes | yes, 6 steps + heartbeat |
 | Three-input AND | [kinsamanka/openplc-uploader](https://github.com/kinsamanka/openplc-uploader/blob/e5eedd93f3f59ad137917468211ddb66e28d5d41/plc_prog.st) | GPL-3.0 | yes | yes | yes | yes, 4 steps |
 | Heater | [Fraunhofer-AISEC/ot-security-testbed](https://github.com/Fraunhofer-AISEC/ot-security-testbed/blob/5ab5285d98020bbdfacc792a1c073b3dc040e078/PLC/PLC-Programs/heater.st) | Apache-2.0 | yes | yes | yes | no (see below) |
