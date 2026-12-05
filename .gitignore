@@ -10,3 +10,4 @@ qnx800/
 *.ifs
 *.vmdk
 programs/third-party/
+__pycache__/

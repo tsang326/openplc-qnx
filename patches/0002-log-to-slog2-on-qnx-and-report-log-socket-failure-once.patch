@@ -1,0 +1,140 @@
+diff --git a/core/src/CMakeLists.txt b/core/src/CMakeLists.txt
+index 08d2ba5..b6b8985 100644
+--- a/core/src/CMakeLists.txt
++++ b/core/src/CMakeLists.txt
+@@ -67,6 +67,11 @@ target_link_libraries(plc_main
+     ${PYTHON_LIBRARIES}
+ )
+ 
++# QNX: log.c also writes to the system logger (slog2)
++if(CMAKE_SYSTEM_NAME STREQUAL "QNX")
++    target_link_libraries(plc_main slog2)
++endif()
++
+ # Some 64-bit atomic operations (e.g. std::atomic<uint64_t> in the scan-cycle
+ # bookkeeping) are lowered to libatomic calls on 32-bit targets such as armv7
+ # (Raspberry Pi OS 32-bit / Raspbian), producing link errors like:
+diff --git a/core/src/plc_app/utils/log.c b/core/src/plc_app/utils/log.c
+index 8d99dc6..54e8be6 100644
+--- a/core/src/plc_app/utils/log.c
++++ b/core/src/plc_app/utils/log.c
+@@ -15,6 +15,10 @@
+ #include <sys/un.h>
+ #include <time.h>
+ #include <unistd.h>
++#ifdef __QNXNTO__
++#include <stdint.h>
++#include <sys/slog2.h>
++#endif
+ 
+ static LogLevel current_level    = LOG_LEVEL_INFO;
+ static pthread_mutex_t log_mutex = PTHREAD_MUTEX_INITIALIZER;
+@@ -28,6 +32,44 @@ __attribute__((constructor)) static void log_mutex_init_pi(void)
+ 
+ extern volatile sig_atomic_t keep_running;
+ 
++#ifdef __QNXNTO__
++/* On QNX every message also goes to the system logger (slog2), so the runtime
++ * can be followed with `slog2info -b openplc_runtime` with no webserver
++ * listening on the log socket. slog2 writes to shared memory and needs no
++ * message pass per line. */
++static slog2_buffer_t slog_buffer;
++static atomic_bool slog_ready;
++
++static void slog_register(void)
++{
++    slog2_buffer_set_config_t cfg;
++    memset(&cfg, 0, sizeof(cfg));
++    cfg.num_buffers                  = 1;
++    cfg.buffer_set_name              = "openplc_runtime";
++    cfg.verbosity_level              = SLOG2_DEBUG1;
++    cfg.buffer_config[0].buffer_name = "runtime";
++    cfg.buffer_config[0].num_pages   = 8;
++    cfg.max_retries                  = 16;
++    if (slog2_register(&cfg, &slog_buffer, SLOG2_LIMIT_RETRIES) == 0)
++        atomic_store(&slog_ready, true);
++}
++
++static uint8_t slog_severity(LogLevel level)
++{
++    switch (level)
++    {
++    case LOG_LEVEL_DEBUG:
++        return SLOG2_DEBUG1;
++    case LOG_LEVEL_WARN:
++        return SLOG2_WARNING;
++    case LOG_LEVEL_ERROR:
++        return SLOG2_ERROR;
++    default:
++        return SLOG2_INFO;
++    }
++}
++#endif
++
+ void log_set_level(LogLevel level)
+ {
+     current_level = level;
+@@ -43,6 +85,9 @@ int log_buffer_end   = 0;
+ void *log_thread_management(void *arg)
+ {
+     char *unix_socket_path = (char *)arg;
++    /* Report a failure once, not every second: with no webserver listening
++     * the retry loop would otherwise fill the log with the same line. */
++    bool failure_reported = false;
+ 
+     while (keep_running)
+     {
+@@ -52,7 +97,9 @@ void *log_thread_management(void *arg)
+             socket_fd = socket(AF_UNIX, SOCK_STREAM, 0);
+             if (socket_fd < 0)
+             {
+-                log_error("Log socket creation failed: %s", strerror(errno));
++                if (!failure_reported)
++                    log_error("Log socket creation failed: %s", strerror(errno));
++                failure_reported = true;
+                 // Wait before retrying
+                 sleep(1);
+                 continue;
+@@ -63,10 +110,19 @@ void *log_thread_management(void *arg)
+             strncpy(addr.sun_path, unix_socket_path, sizeof(addr.sun_path) - 1);
+             if (connect(socket_fd, (struct sockaddr *)&addr, sizeof(addr)) == -1)
+             {
+-                log_error("Log socket connection failed: %s", strerror(errno));
++                if (!failure_reported)
++                    log_warn("Log socket %s not available (%s); retrying every second, "
++                             "reported once",
++                             unix_socket_path, strerror(errno));
++                failure_reported = true;
+                 close(socket_fd);
+                 socket_fd = -1;
+             }
++            else if (failure_reported)
++            {
++                failure_reported = false;
++                log_info("Log socket connected");
++            }
+         }
+ 
+         // Wait before rechecking the connection
+@@ -115,6 +171,10 @@ int log_init(char *unix_socket_path)
+     }
+     strcpy(path_copy, unix_socket_path);
+ 
++#ifdef __QNXNTO__
++    slog_register();
++#endif
++
+     // Create the logging thread
+     pthread_t thread_id;
+     if (pthread_create(&thread_id, NULL, log_thread_management, path_copy) != 0)
+@@ -181,6 +241,10 @@ static void log_write(LogLevel level, const char *fmt, va_list args)
+     // Format the log message in JSON format; the message is escaped so quotes cannot break it
+     char text[LOG_MESSAGE_SIZE];
+     vsnprintf(text, sizeof(text), fmt, args);
++#ifdef __QNXNTO__
++    if (atomic_load(&slog_ready))
++        slog2c(slog_buffer, 0, slog_severity(level), text);
++#endif
+     int head = snprintf(log_msg, sizeof(log_msg),
+                         "{\"timestamp\":\"%ld\",\"level\":\"%s\",\"message\":\"", (long)now,
+                         level_to_str(level));

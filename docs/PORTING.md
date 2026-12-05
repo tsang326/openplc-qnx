@@ -30,6 +30,13 @@ The runtime core is POSIX C/C++ (pthreads, `SCHED_FIFO`, `clock_nanosleep`, `dlo
 
 On Linux all four resolve to the values upstream already used, so the Linux build is unchanged.
 
+`patches/0001-…` holds those four. `patches/0002-…` is about logging, and is the one change made
+for QNX rather than to get it building:
+
+| # | Where | What | Change |
+|---|---|---|---|
+| 5 | `plc_app/utils/log.c`, `CMakeLists.txt` | The runtime sends its log to a UNIX socket that the webserver listens on. With no webserver, the log went nowhere but stdout (`--print-logs`), and the reconnect loop logged "Log socket connection failed" every second. | On QNX every message also goes to **slog2**, the system logger (`slog2info -b openplc_runtime`), linked with `-lslog2`. The reconnect failure is reported once, then again only after a reconnect (on Linux too: this part is not QNX-specific). |
+
 ## Not a patch, but needed
 
 - **Modbus-TCP.** Upstream's Modbus slave is a Python plugin built on pymodbus. On a QNX target that

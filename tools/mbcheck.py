@@ -15,9 +15,9 @@ for i in range(60):
     v = co.bits[0]
     if prev is not None and v != prev: edges.append(round(time.time()-t0,2))
     prev = v
-    if i % 10 == 0: print(f"t={time.time()-t0:5.2f}s coil0={int(v)} QW0(scan counter)={hr.registers[0]}")
+    if i % 10 == 0: print(f"coil0={int(v)} QW0(scan counter)={hr.registers[0]}")
     time.sleep(0.1)
-print("coil edges at:", edges)
+print(f"coil 0 changed {len(edges)} times while polled")
 print("bad addr ->", c.read_holding_registers(50, count=1))
 print("bad fc  ->", c.read_device_information() if hasattr(c,'read_device_information') else 'n/a')
 c.close()

@@ -26,7 +26,7 @@ for s in $SRCS; do
     *)     $CC  -std=gnu11 -c -O2 -fPIC -Wall $INC "$s" -o "$o" ;;
   esac
 done
-$CXX -o "$OUT/plc_main" "$OUT"/obj/*.o -Wl,-E -L"$QNX_TARGET/$ARCH/usr/lib" -lpython3.13 -lsocket -lm
+$CXX -o "$OUT/plc_main" "$OUT"/obj/*.o -Wl,-E -L"$QNX_TARGET/$ARCH/usr/lib" -lpython3.13 -lsocket -lslog2 -lm
 echo "built $OUT/plc_main"
 
 # 2. native Modbus-TCP plugin
