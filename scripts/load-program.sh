@@ -1,4 +1,5 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-3.0-only
 # Swap the PLC program on a running target: upload a program .so and run
 # tools/plc-load.sh there (STOP, replace, START; the runtime process stays up).
 # Usage: load-program.sh out/aarch64le/build/libplc_program.so

@@ -1,4 +1,5 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-3.0-only
 # Cross-build everything for QNX 8.0 aarch64. Run inside a shell where the QNX
 # SDP environment is sourced (qnxsdp-env.sh). Needs ./upstream (fetch-upstream.sh)
 # and, for a PLC program, core/generated/ filled by tools/st2cpp.mjs.

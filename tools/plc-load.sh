@@ -1,4 +1,5 @@
 #!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-only
 # Swap the running PLC program without restarting the runtime process.
 # Runs ON THE TARGET, from the runtime directory. Same sequence the upstream
 # webserver uses (STOP, wait until stopped, replace build/libplc_*.so, START),
@@ -19,7 +20,6 @@ wait_for() { # wait_for STATE max_tenths
     echo "timeout waiting for $1 (last: $s)"; return 1
 }
 
-t0=$(date +%s)
 ./plcctl STOP
 wait_for STOPPED 300
 mkdir -p old
@@ -27,4 +27,4 @@ for f in build/libplc_*.so; do [ -f "$f" ] && mv "$f" old/; done
 mv "$NEW" "build/libplc_$(date +%s).so"
 ./plcctl START
 wait_for RUNNING 300
-echo "program swapped in $(( $(date +%s) - t0 )) s; md5: $(./plcctl 'DEBUG:45 00 00')"
+echo "program swapped; md5: $(./plcctl 'DEBUG:45 00 00')"

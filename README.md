@@ -1,11 +1,26 @@
 # OpenPLC runtime on QNX 8.0
 
-A port of the [OpenPLC runtime](https://github.com/Autonomy-Logic/openplc-runtime) (v4.4.0) to QNX 8.0,
-with a native Modbus-TCP plugin. IEC 61131-3 Structured Text programs are compiled with
+PLC programs that people already wrote for [OpenPLC](https://github.com/Autonomy-Logic/openplc-runtime)
+run on QNX 8.0 without editing a line. This is a port of the OpenPLC runtime (v4.4.0) to QNX 8.0 with
+a native Modbus-TCP plugin. IEC 61131-3 Structured Text programs are compiled with
 [STruC++](https://github.com/Autonomy-Logic/STruCpp), cross-built with the QNX toolchain and run by
 the OpenPLC scan engine on QNX.
 
-Work in progress for the QNX Global Hackathon 2026. Porting details: [docs/PORTING.md](docs/PORTING.md).
+Built and tested on QNX 8.0, aarch64le, QEMU `virt` machine, with `qcc` from the QNX SDP 8.0.
+
+- **[Programs from other projects](docs/PROGRAMS.md)**: 12 programs from other people's repositories
+  were tried. 7 run on QNX unchanged, and 3 of those had their outputs checked against their
+  source. For the 5 that fail, the table gives the reason.
+- **[Porting notes](docs/PORTING.md)**: what had to change and why.
+- **Prior work.** Zen-cronic ported the runtime core to QNX 8.0 first
+  ([openplc-runtime#287](https://github.com/Autonomy-Logic/openplc-runtime/issues/287),
+  [#288](https://github.com/Autonomy-Logic/openplc-runtime/pull/288),
+  [qnx-ports/build-files#357](https://github.com/qnx-ports/build-files/pull/357), opened 2026-12-03).
+  Their three source changes are the same as three of the four patches here; I learned of their work
+  on 2026-12-05, after making the same changes on 2026-12-04. Details in
+  [PORTING.md](docs/PORTING.md#prior-work).
+
+Made for the QNX Global Hackathon 2026.
 
 ## Layout
 
@@ -15,7 +30,10 @@ Work in progress for the QNX Global Hackathon 2026. Porting details: [docs/PORTI
 | `plugins/modbus_tcp/` | native Modbus-TCP slave plugin (C, no dependencies) |
 | `tools/st2cpp.mjs` | ST → C++ plus the debugger table, through the STruC++ API |
 | `tools/plcctl.c` | small client for the runtime's control socket (`STATUS`, `STATS`, `DEBUG:..`) |
+| `tools/plc-load.sh` | runs on the target: swaps the program while the runtime keeps running |
 | `tools/mbcheck.py` | Modbus client check run from the host (pymodbus) |
+| `tools/iocheck.py` | drives a program's inputs over Modbus and checks its outputs |
+| `programs/third-party.txt` | the third-party programs, pinned by commit (not copied here) |
 | `examples/blink/` | sample program: TON toggles `%QX0.0` every 500 ms, scan counter in `%QW0` |
 
 ## Build
@@ -31,6 +49,19 @@ scripts/deploy.sh                             # copy to the target over SSH and 
 python tools/mbcheck.py                       # watch coil 0 toggle from the host
 scripts/load-program.sh <program.so>          # swap the program while the runtime keeps running
 ```
+
+To try the third-party programs, see [docs/PROGRAMS.md](docs/PROGRAMS.md#checking-a-programs-io).
+
+## Limits
+
+- **Not for production or safety use.** This is a hackathon port, tested only on QEMU.
+- **The runtime runs as root** on the target. Dropping privileges was not attempted.
+- **Modbus has no authentication**, as the protocol has none: anyone who can reach port 502 can
+  write the outputs. With `simulate_inputs=1` they can also set the inputs. Keep the port on an
+  isolated network.
+- **No webserver and no editor upload.** Programs are compiled on a host and copied to the target.
+- **No timing figures.** QEMU with software emulation says nothing about QNX timing, so none are
+  given.
 
 ## Licence
 

@@ -1,7 +1,9 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-3.0-only
 # Copy the build to a QNX target over SSH and (re)start the runtime there.
 # Env: QNX_SSH (default "ssh -p 2222 root@127.0.0.1"), QNX_DIR (default /data/opl),
-#      PY_LIB: path to the target's libpython3.13.so.1.0 if it is not on the image.
+#      PY_LIB: path to the target's libpython3.13.so.1.0 if it is not on the image,
+#      MODBUS_CONF: plugin config to install (default conf/modbus_tcp.conf).
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="$ROOT/out/${ARCH:-aarch64le}"
@@ -16,7 +18,7 @@ put "$ROOT/tools/plc-load.sh" plc-load.sh
 put "$OUT/build/plugins/libmodbus_tcp_plugin.so" build/plugins/libmodbus_tcp_plugin.so
 [ -f "$OUT/build/libplc_program.so" ] && put "$OUT/build/libplc_program.so" build/libplc_program.so
 [ -n "${PY_LIB:-}" ] && put "$PY_LIB" lib/libpython3.13.so.1.0
-put "$ROOT/conf/modbus_tcp.conf" conf/modbus_tcp.conf
+put "${MODBUS_CONF:-$ROOT/conf/modbus_tcp.conf}" conf/modbus_tcp.conf
 put "$ROOT/conf/plugins.conf" plugins.conf
 put "$ROOT/conf/plugins.conf" plugins_default.conf
 $SSH "cd $DIR && chmod +x plc_main plcctl plc-load.sh && for f in build/libplc_*.so; do [ \"\$f\" = build/libplc_program.so ] || mv \"\$f\" /tmp/; done; \\

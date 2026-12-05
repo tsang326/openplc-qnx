@@ -8,17 +8,27 @@
  * plain POSIX C with no dependency beyond libc/libsocket, so it builds the same
  * way on Linux and QNX.
  *
- * Address map (same as the upstream Python plugin's default segment):
- *   coils             FC 1, 5, 15 -> %QX  (bool_output)
- *   discrete inputs   FC 2        -> %IX  (bool_input)
- *   input registers   FC 4        -> %IW  (int_input)
- *   holding registers FC 3, 6, 16 -> %QW  (int_output)
+ * Address map (the %QX/%IX/%IW/%QW/%MW part of the upstream Python plugin's map):
+ *   coils             FC 1, 5, 15  0..         -> %QX  (bool_output)
+ *   discrete inputs   FC 2         0..         -> %IX  (bool_input)
+ *   input registers   FC 4         0..         -> %IW  (int_input)
+ *   holding registers FC 3, 6, 16  0..1023     -> %QW  (int_output)
+ *                                  1024..2047  -> %MW  (int_memory)
+ *
+ * Simulation only (simulate_inputs=1 in the config, off by default): a client
+ * can also write the inputs, which the Modbus standard has no function for:
+ *   coils             FC 1, 5, 15  20000..     -> %IX  (bool_input)
+ *   holding registers FC 3, 6, 16  20000..     -> %IW  (int_input)
+ * This is for driving a program on a bench with no I/O hardware. It lets any
+ * client on the network set what the program reads as its sensors: never turn
+ * it on for production or safety use.
  *
  * Reads copy from the image under image_lock(); writes go through the
  * runtime's journal (applied at the start of the next scan), so no request
  * ever holds the image lock while doing network I/O.
  *
- * Config file (optional, key=value per line): port=502, max_clients=4
+ * Config file (optional, key=value per line): port=502, max_clients=4,
+ * simulate_inputs=0
  */
 
 #include <errno.h>
@@ -43,8 +53,14 @@
 #define MB_POLL_MS 200
 
 /* journal_buffer_type_t values, see plugin_types.h */
+#define J_BOOL_INPUT 0
 #define J_BOOL_OUTPUT 1
+#define J_INT_INPUT 5
 #define J_INT_OUTPUT 6
+#define J_INT_MEMORY 7
+
+#define MW_BASE 1024  /* holding register where %MW starts, as upstream */
+#define SIM_BASE 20000 /* coil / holding register where simulated inputs start */
 
 enum
 {
@@ -65,6 +81,7 @@ static plugin_logger_t g_log;
 static int g_initialized;
 static int g_port = 502;
 static int g_max_clients = 4;
+static int g_simulate_inputs;
 
 static pthread_t g_thread;
 static int g_thread_started;
@@ -97,6 +114,8 @@ static void load_config(const char *path)
             g_port = v;
         else if (sscanf(line, " max_clients = %d", &v) == 1 && v > 0 && v <= MB_MAX_CLIENTS)
             g_max_clients = v;
+        else if (sscanf(line, " simulate_inputs = %d", &v) == 1)
+            g_simulate_inputs = (v != 0);
     }
     fclose(f);
 }
@@ -112,6 +131,55 @@ static inline void wr16(uint8_t *p, uint16_t v)
  * so it is a safe bound for every table (see plugin_types.h). */
 static int bit_limit(void) { return g_args.buffer_size * 8; }
 static int word_limit(void) { return g_args.buffer_size; }
+static int qw_limit(void) { return word_limit() < MW_BASE ? word_limit() : MW_BASE; }
+
+/* Which table a coil range [addr, addr+qty) falls in. 0 if the whole range is
+ * inside one segment, else -1 (a request never spans two segments). */
+static int coil_segment(int addr, int qty, IEC_BOOL *(**table)[8], int *jtype, int *first)
+{
+    if (addr + qty <= bit_limit())
+    {
+        *table = g_args.bool_output;
+        *jtype = J_BOOL_OUTPUT;
+        *first = addr;
+        return 0;
+    }
+    if (g_simulate_inputs && addr >= SIM_BASE && addr - SIM_BASE + qty <= bit_limit())
+    {
+        *table = g_args.bool_input;
+        *jtype = J_BOOL_INPUT;
+        *first = addr - SIM_BASE;
+        return 0;
+    }
+    return -1;
+}
+
+/* The same for a holding register range. */
+static int holding_segment(int addr, int qty, IEC_UINT ***table, int *jtype, int *first)
+{
+    if (addr + qty <= qw_limit())
+    {
+        *table = g_args.int_output;
+        *jtype = J_INT_OUTPUT;
+        *first = addr;
+    }
+    else if (addr >= MW_BASE && addr - MW_BASE + qty <= word_limit() &&
+             addr - MW_BASE + qty <= MW_BASE)
+    {
+        *table = g_args.int_memory;
+        *jtype = J_INT_MEMORY;
+        *first = addr - MW_BASE;
+    }
+    else if (g_simulate_inputs && addr >= SIM_BASE && addr - SIM_BASE + qty <= word_limit())
+    {
+        *table = g_args.int_input;
+        *jtype = J_INT_INPUT;
+        *first = addr - SIM_BASE;
+    }
+    else
+        return -1;
+    return 0;
+}
 
 static int exception_pdu(uint8_t *pdu, uint8_t fc, uint8_t code)
 {
@@ -121,7 +189,8 @@ static int exception_pdu(uint8_t *pdu, uint8_t fc, uint8_t code)
     return 2;
 }
 
-static int read_bits(uint8_t *pdu, int len, IEC_BOOL *(*table)[8])
+/* FC 1 (coils) and FC 2 (discrete inputs). */
+static int read_bits(uint8_t *pdu, int len)
 {
     uint8_t fc = pdu[0];
     if (len != 5)
@@ -129,7 +198,10 @@ static int read_bits(uint8_t *pdu, int len, IEC_BOOL *(*table)[8])
     int addr = rd16(pdu + 1), qty = rd16(pdu + 3);
     if (qty < 1 || qty > 2000)
         return exception_pdu(pdu, fc, EX_ILLEGAL_VALUE);
-    if (addr + qty > bit_limit())
+    IEC_BOOL *(*table)[8] = g_args.bool_input;
+    int jtype, first = addr;
+    if (fc == 0x01 ? coil_segment(addr, qty, &table, &jtype, &first) != 0
+                   : addr + qty > bit_limit())
         return exception_pdu(pdu, fc, EX_ILLEGAL_ADDRESS);
 
     int nbytes = (qty + 7) / 8;
@@ -137,7 +209,7 @@ static int read_bits(uint8_t *pdu, int len, IEC_BOOL *(*table)[8])
     g_args.image_lock();
     for (int i = 0; i < qty; i++)
     {
-        int a = addr + i;
+        int a = first + i;
         IEC_BOOL *p = table ? table[a / 8][a % 8] : NULL;
         if (p && *p)
             pdu[2 + i / 8] |= (uint8_t)(1u << (i % 8));
@@ -147,7 +219,8 @@ static int read_bits(uint8_t *pdu, int len, IEC_BOOL *(*table)[8])
     return 2 + nbytes;
 }
 
-static int read_words(uint8_t *pdu, int len, IEC_UINT **table)
+/* FC 3 (holding registers) and FC 4 (input registers). */
+static int read_words(uint8_t *pdu, int len)
 {
     uint8_t fc = pdu[0];
     if (len != 5)
@@ -155,13 +228,16 @@ static int read_words(uint8_t *pdu, int len, IEC_UINT **table)
     int addr = rd16(pdu + 1), qty = rd16(pdu + 3);
     if (qty < 1 || qty > 125)
         return exception_pdu(pdu, fc, EX_ILLEGAL_VALUE);
-    if (addr + qty > word_limit())
+    IEC_UINT **table = g_args.int_input;
+    int jtype, first = addr;
+    if (fc == 0x03 ? holding_segment(addr, qty, &table, &jtype, &first) != 0
+                   : addr + qty > word_limit())
         return exception_pdu(pdu, fc, EX_ILLEGAL_ADDRESS);
 
     g_args.image_lock();
     for (int i = 0; i < qty; i++)
     {
-        IEC_UINT *p = table ? table[addr + i] : NULL;
+        IEC_UINT *p = table ? table[first + i] : NULL;
         wr16(pdu + 2 + 2 * i, p ? *p : 0);
     }
     g_args.image_unlock();
@@ -176,9 +252,11 @@ static int write_single_coil(uint8_t *pdu, int len)
     int addr = rd16(pdu + 1), val = rd16(pdu + 3);
     if (val != 0xFF00 && val != 0x0000)
         return exception_pdu(pdu, 0x05, EX_ILLEGAL_VALUE);
-    if (addr >= bit_limit())
+    IEC_BOOL *(*table)[8];
+    int jtype, first;
+    if (coil_segment(addr, 1, &table, &jtype, &first) != 0)
         return exception_pdu(pdu, 0x05, EX_ILLEGAL_ADDRESS);
-    g_args.journal_write_bool(J_BOOL_OUTPUT, addr / 8, addr % 8, val == 0xFF00);
+    g_args.journal_write_bool(jtype, first / 8, first % 8, val == 0xFF00);
     return 5; /* echo */
 }
 
@@ -187,9 +265,11 @@ static int write_single_reg(uint8_t *pdu, int len)
     if (len != 5)
         return exception_pdu(pdu, 0x06, EX_ILLEGAL_VALUE);
     int addr = rd16(pdu + 1);
-    if (addr >= word_limit())
+    IEC_UINT **table;
+    int jtype, first;
+    if (holding_segment(addr, 1, &table, &jtype, &first) != 0)
         return exception_pdu(pdu, 0x06, EX_ILLEGAL_ADDRESS);
-    g_args.journal_write_int(J_INT_OUTPUT, addr, rd16(pdu + 3));
+    g_args.journal_write_int(jtype, first, rd16(pdu + 3));
     return 5; /* echo */
 }
 
@@ -200,13 +280,15 @@ static int write_multi_coils(uint8_t *pdu, int len)
     int addr = rd16(pdu + 1), qty = rd16(pdu + 3), nbytes = pdu[5];
     if (qty < 1 || qty > 1968 || nbytes != (qty + 7) / 8 || len != 6 + nbytes)
         return exception_pdu(pdu, 0x0F, EX_ILLEGAL_VALUE);
-    if (addr + qty > bit_limit())
+    IEC_BOOL *(*table)[8];
+    int jtype, first;
+    if (coil_segment(addr, qty, &table, &jtype, &first) != 0)
         return exception_pdu(pdu, 0x0F, EX_ILLEGAL_ADDRESS);
     for (int i = 0; i < qty; i++)
     {
-        int a = addr + i;
+        int a = first + i;
         int bit = (pdu[6 + i / 8] >> (i % 8)) & 1;
-        g_args.journal_write_bool(J_BOOL_OUTPUT, a / 8, a % 8, bit);
+        g_args.journal_write_bool(jtype, a / 8, a % 8, bit);
     }
     return 5; /* fc, addr, qty */
 }
@@ -218,10 +300,12 @@ static int write_multi_regs(uint8_t *pdu, int len)
     int addr = rd16(pdu + 1), qty = rd16(pdu + 3), nbytes = pdu[5];
     if (qty < 1 || qty > 123 || nbytes != 2 * qty || len != 6 + nbytes)
         return exception_pdu(pdu, 0x10, EX_ILLEGAL_VALUE);
-    if (addr + qty > word_limit())
+    IEC_UINT **table;
+    int jtype, first;
+    if (holding_segment(addr, qty, &table, &jtype, &first) != 0)
         return exception_pdu(pdu, 0x10, EX_ILLEGAL_ADDRESS);
     for (int i = 0; i < qty; i++)
-        g_args.journal_write_int(J_INT_OUTPUT, addr + i, rd16(pdu + 6 + 2 * i));
+        g_args.journal_write_int(jtype, first + i, rd16(pdu + 6 + 2 * i));
     return 5;
 }
 
@@ -233,10 +317,10 @@ static int handle_pdu(uint8_t *pdu, int len)
         return 0;
     switch (pdu[0])
     {
-    case 0x01: return read_bits(pdu, len, g_args.bool_output);
-    case 0x02: return read_bits(pdu, len, g_args.bool_input);
-    case 0x03: return read_words(pdu, len, g_args.int_output);
-    case 0x04: return read_words(pdu, len, g_args.int_input);
+    case 0x01:
+    case 0x02: return read_bits(pdu, len);
+    case 0x03:
+    case 0x04: return read_words(pdu, len);
     case 0x05: return write_single_coil(pdu, len);
     case 0x06: return write_single_reg(pdu, len);
     case 0x0F: return write_multi_coils(pdu, len);
@@ -401,12 +485,19 @@ int init(void *args)
     }
     g_port = 502;
     g_max_clients = 4;
+    g_simulate_inputs = 0;
     load_config(g_args.plugin_specific_config_file_path);
     for (int i = 0; i < MB_MAX_CLIENTS; i++)
         g_clients[i].fd = -1;
     g_initialized = 1;
     plugin_logger_info(&g_log, "initialised: port %d, %d clients, %d bits / %d words addressable",
                        g_port, g_max_clients, bit_limit(), word_limit());
+    if (g_simulate_inputs)
+        plugin_logger_warn(&g_log,
+                           "simulate_inputs=1: clients can write %%IX (coils %d..) and %%IW "
+                           "(holding registers %d..). Simulation only; not for production or "
+                           "safety use.",
+                           SIM_BASE, SIM_BASE);
     return 0;
 }
 

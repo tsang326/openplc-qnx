@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-only
 // Compile an IEC 61131-3 ST program with the STruC++ JS API and write the four
 // files the OpenPLC runtime's Makefile.strucpp expects in core/generated/:
 //   generated.cpp, generated.hpp, generated_debug.cpp (debugger + retain tables),

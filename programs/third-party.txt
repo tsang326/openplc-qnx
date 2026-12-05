@@ -1,0 +1,16 @@
+# Third-party Structured Text programs tried on QNX. Not copied here:
+# scripts/fetch-programs.sh downloads each file at the pinned commit and checks
+# its git blob hash. Only repositories with a licence file are listed.
+# name|repository|path|commit|blob|licence
+two_tank|arunvenkatadri/rungstone|fixtures/plc/two_tank/openplc/two_tank_openplc.st|cd8675fa70eb7c3ed85b03a622377e56ece8c570|58f6c86842168d71ba6742af456552bdef32e49c|MIT
+heater|Fraunhofer-AISEC/ot-security-testbed|PLC/PLC-Programs/heater.st|5ab5285d98020bbdfacc792a1c073b3dc040e078|dbf7f9fb367483a506d3bb11ee2583855b04fc89|Apache-2.0
+kinsamanka|kinsamanka/openplc-uploader|plc_prog.st|e5eedd93f3f59ad137917468211ddb66e28d5d41|8e6fa176ec38042415dc1c4a5fc1b738c40dd52d|GPL-3.0
+air_receiver|malgaroshy-maker/factoryforge|examples/openplc/air-receiver/air_receiver.st|3a6a494bf9263a754269525a3b21fa0182f9f921|19d6917034a7444a12afe0720e4b24fb7c1653b1|MIT
+batch_dosing|malgaroshy-maker/factoryforge|examples/openplc/batch-dosing/batch_dosing.st|3a6a494bf9263a754269525a3b21fa0182f9f921|58ef33f4a60db870d16bebca5b08e40fc9f9360c|MIT
+cybics|mniedermaier/CybICS|software/OpenPLC/cybICS.st|e487370feb9e68b856eac883ec9551b17a2a52d0|2516f9b48a8e601eda543cb1460d1a864a416631|MIT
+openplc_v3_webserver|thiagoralves/OpenPLC_v3|webserver/st_files/webserver_program.st|c768c58f8fb8906d6a5236868c6eb30fce7a43db|65d9bec6253deb9e81a4cc7d1e62e0a8008500be|GPL-3.0
+flowpilot|Waltberry/flowpilot-scada|plc/openplc_program.st|efa8e1fbb48610e6031ff1f7c351d16542cac5b4|9162f691d16b03dc00ba8c41cfe00eb7a888c857|MIT
+grficsv3_chemical|Fortiphyd/GRFICSv3|workstation/chemical.st|e25b880e186015be1dabce6294a53a1ada3cd359|a11f25235253bfd68956da8e60fbd552d6451f03|GPL-3.0
+grficsv3_simplified_te|Fortiphyd/GRFICSv3|workstation/simplified_te.st|22db795da1e9cc1af973896437e1e7917a4f1468|4de1516071a12ffdf1cbf34b7ad41dcb6faa0884|GPL-3.0
+grfics_simplified_te|djformby/GRFICS|hmi_vm/HMI/simplified_te.st|56639c786a2643065a4d60452ed2f0b42f773aaa|327e7a6758d67e9cbbba81078bd884af47b3b48e|GPL-3.0
+macyste_sgs_oil_1|CRACK-MCR/MaCySTe|src/configs/plcs/sgs-oil-1/main.st|aa7e13d3f235b347e10b2b7dc4e96d37252654fe|bc0c456c24b287b554d218e719a9487f48e3e583|AGPL-3.0

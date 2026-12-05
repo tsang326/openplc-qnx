@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 # Poll coil 0 (%QX0.0) and holding register 0 (%QW0) for ~6 s and print the coil edges.
 # Usage: python mbcheck.py [host] [port]   (needs pymodbus)
 import time, sys

@@ -1,4 +1,5 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-3.0-only
 # Compile an IEC 61131-3 ST file into upstream/core/generated with the STruC++
 # JS API (tools/st2cpp.mjs). Runs on the build host; needs node >= 20.
 # Usage: compile-st.sh examples/blink/blink.st

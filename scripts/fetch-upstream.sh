@@ -1,4 +1,5 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-3.0-only
 # Clone the upstream OpenPLC runtime at the pinned commit, apply the QNX patch
 # and drop in this repo's native plugins. Result: ./upstream (git-ignored).
 set -euo pipefail
