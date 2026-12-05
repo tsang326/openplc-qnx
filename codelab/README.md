@@ -2,12 +2,12 @@
 
 You will take a small daemon written the usual Linux way, build it with the QNX toolchain, and fix
 what breaks, one error at a time, until it runs on QNX 8.0 and logs to the QNX system logger. Every
-error and output below was produced by doing exactly these steps on QNX 8.0 (aarch64le, QEMU).
+QNX error and output below was produced by doing exactly these steps on QNX 8.0 (aarch64le, QEMU).
 
 The four problems are the same ones met when porting the OpenPLC runtime to QNX. They were first
 reported there by Zen-cronic ([openplc-runtime#287](https://github.com/Autonomy-Logic/openplc-runtime/issues/287),
-[#288](https://github.com/Autonomy-Logic/openplc-runtime/pull/288)); this repository ran into them
-independently. They are common in Linux daemons, which is why they are worth learning on a small one.
+[#288](https://github.com/Autonomy-Logic/openplc-runtime/pull/288), opened 2026-12-03); this
+repository's first commit is dated 2026-12-04. They are common in Linux daemons, which is why they are worth learning on a small one.
 
 **You need:** the QNX SDP 8.0 (free non-commercial licence), a QNX 8.0 target you can SSH into as
 root (a QEMU image is enough: [docs/QEMU.md](../docs/QEMU.md)), and this folder. Time: about 30
@@ -134,26 +134,29 @@ tickd[770068-1]: control thread: Invalid argument
 ```
 
 The real-time thread started; the control thread did not. It asks for `SCHED_OTHER` with priority 0,
-a common Linux idiom. Ask each system what it allows. [`tickd/prio.c`](tickd/prio.c) prints the
-ranges:
+a common Linux idiom. On QNX, priority 0 is reserved for the idle thread and the lowest usable
+priority is 1 (QNX 8.0 *Getting Started*,
+[Prioritization](https://qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.getting_started/topic/s1_procs_Prioritization.html);
+*Programmer's Guide*,
+[Priority range](https://qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.prog/topic/overview_Priority_range.html)),
+so `pthread_create` returns `EINVAL`. Ask the target what it allows; [`tickd/prio.c`](tickd/prio.c)
+prints it:
 
 ```console
-Linux:                          QNX 8.0:
-SCHED_OTHER 0..0                SCHED_OTHER 1..253
-SCHED_FIFO  1..99               SCHED_FIFO  1..253
-SCHED_RR    1..99               SCHED_RR    1..253
+# ./prio
+SCHED_OTHER 1..253
+SCHED_FIFO  1..253
+SCHED_RR    1..253
 ```
 
-On Linux, `SCHED_OTHER` has one priority, 0. On QNX every policy has real priorities, and 0 is
-outside the range, so `pthread_create` returns `EINVAL`. Don't hard-code a number; ask for the
-lowest the policy allows:
+This was printed by a root process; unprivileged threads get a smaller range (1 to 63 by default,
+per the Programmer's Guide). Don't hard-code a number; ask for the lowest the policy allows:
 
 ```c
 rc = start_thread(&ctl, control, SCHED_OTHER, sched_get_priority_min(SCHED_OTHER));
 ```
 
-That is 0 on Linux, so nothing changes there. (On QNX, priority 0 belongs to the idle thread. Also
-note the range above was printed by a root process; check yours.)
+The call returns the right value on each system, so the Linux build behaves as before.
 
 ```console
 # ./tickd &

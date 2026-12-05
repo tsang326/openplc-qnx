@@ -10,11 +10,12 @@ Zen-cronic ported the same runtime core to QNX 8.0 first: issue
 [#288](https://github.com/Autonomy-Logic/openplc-runtime/pull/288), and build files in
 [qnx-ports/build-files#357](https://github.com/qnx-ports/build-files/pull/357), all opened on
 2026-12-03. Their three source changes (the `prctl` guard, the `SCHED_OTHER` priority, a
-configurable run directory) are the same as rows 1–3 below. I learned of their work on 2026-12-05;
-my first diff of the same changes is dated 2026-12-04 04:02 UTC, the day after theirs were opened.
-For getting the core port upstream, #288 and #357 are the place. This repository adds what is
-around the core: the native Modbus plugin, the debugger table, a program swap without the
-webserver, and [programs from other projects](PROGRAMS.md) run unchanged.
+configurable run directory) are the same as rows 1–3 below. Their issue and PRs were opened on
+2026-12-03; this repository's first commit is dated 2026-12-04. For getting the core port upstream,
+#288 and #357 are the place. #357 also shows a program swapped by hand in one running `plc_main`.
+This repository adds what is around the core: the native Modbus plugin, slog2 logging, the debugger
+table, a `plc-load.sh` script for the swap, and [programs from other projects](PROGRAMS.md) run
+unchanged.
 
 ## What did not build
 

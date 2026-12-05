@@ -145,7 +145,7 @@ def main():
     if scen == "cybics":
         e = heartbeat(c)
         fails += e == 0
-        print(f"{'PASS' if e else 'FAIL'} heartbeat %QX0.0 changed {e} times in 4 s")
+        print(f"{'PASS' if e else 'FAIL'} heartbeat %QX0.0 keeps toggling")
     c.close()
     print(f"{scen}: {'all passed' if not fails else f'{fails} failed'}")
     sys.exit(1 if fails else 0)

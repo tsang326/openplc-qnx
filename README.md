@@ -1,7 +1,8 @@
 # OpenPLC runtime on QNX 8.0
 
-PLC programs that people already wrote for [OpenPLC](https://github.com/Autonomy-Logic/openplc-runtime)
-run on QNX 8.0 without editing a line. This is a port of the OpenPLC runtime (v4.4.0) to QNX 8.0 with
+Seven of twelve PLC programs that other people wrote for [OpenPLC](https://github.com/Autonomy-Logic/openplc-runtime)
+and published on GitHub run on QNX 8.0 without editing a line; three of them had every output
+checked. This is a port of the OpenPLC runtime (v4.4.0) to QNX 8.0 with
 a native Modbus-TCP plugin. IEC 61131-3 Structured Text programs are compiled with
 [STruC++](https://github.com/Autonomy-Logic/STruCpp), cross-built with the QNX toolchain and run by
 the OpenPLC scan engine on QNX.
@@ -9,7 +10,7 @@ the OpenPLC scan engine on QNX.
 Built and tested on QNX 8.0, aarch64le, QEMU `virt` machine, with `qcc` from the QNX SDP 8.0.
 
 - **[Programs from other projects](docs/PROGRAMS.md)**: 12 programs from other people's repositories
-  were tried. 7 run on QNX unchanged, and 3 of those had their outputs checked against their
+  with a licence file were tried. 7 run on QNX unchanged, and 3 of those had their outputs checked against their
   source. For the 5 that fail, the table gives the reason.
 - **[Porting notes](docs/PORTING.md)**: what had to change and why.
 - **[Running it in QEMU](docs/QEMU.md)**: image, boot, deploy.
@@ -18,11 +19,12 @@ Built and tested on QNX 8.0, aarch64le, QEMU `virt` machine, with `qcc` from the
   ([openplc-runtime#287](https://github.com/Autonomy-Logic/openplc-runtime/issues/287),
   [#288](https://github.com/Autonomy-Logic/openplc-runtime/pull/288),
   [qnx-ports/build-files#357](https://github.com/qnx-ports/build-files/pull/357), opened 2026-12-03).
-  Their three source changes are the same as three of the four patches here; I learned of their work
-  on 2026-12-05, after making the same changes on 2026-12-04. Details in
+  Their three source changes are the same as three of the four changes in patch 0001 here. Their
+  issue and PRs were opened on 2026-12-03; this repository's first commit is dated 2026-12-04. Details in
   [PORTING.md](docs/PORTING.md#prior-work).
 
-Made for the QNX Global Hackathon 2026.
+Made for the QNX Global Hackathon 2026. The code, tests and documentation were written with an AI
+coding assistant (Claude); the project, its scope and its limits were chosen by the author.
 
 ## Layout
 
@@ -57,11 +59,14 @@ To try the third-party programs, see [docs/PROGRAMS.md](docs/PROGRAMS.md#checkin
 
 ## Limits
 
-- **Not for production or safety use.** This is a hackathon port, tested only on QEMU.
+- **Simulation only; not for production or safety use.** This is a hackathon port, tested only on
+  QEMU.
 - **The runtime runs as root** on the target. Dropping privileges was not attempted.
 - **Modbus has no authentication**, as the protocol has none: anyone who can reach port 502 can
   write the outputs. With `simulate_inputs=1` they can also set the inputs. Keep the port on an
   isolated network.
+- **A program swap disconnects Modbus clients once.** Plugins restart on START, as upstream does,
+  so a client has to reconnect.
 - **No webserver and no editor upload.** Programs are compiled on a host and copied to the target.
 - **No timing figures.** QEMU with software emulation says nothing about QNX timing, so none are
   given.
