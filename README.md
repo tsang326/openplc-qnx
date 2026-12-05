@@ -1,8 +1,8 @@
 # OpenPLC runtime on QNX 8.0
 
 Seven of twelve PLC programs that other people wrote for [OpenPLC](https://github.com/Autonomy-Logic/openplc-runtime)
-and published on GitHub run on QNX 8.0 without editing a line; three of them had every output
-checked. This is a port of the OpenPLC runtime (v4.4.0) to QNX 8.0 with
+and published on GitHub load and scan on QNX 8.0 without editing a line (two of the seven are empty
+starter templates); three of them had every output checked. This is a port of the OpenPLC runtime (v4.4.0) to QNX 8.0 with
 a native Modbus-TCP plugin. IEC 61131-3 Structured Text programs are compiled with
 [STruC++](https://github.com/Autonomy-Logic/STruCpp), cross-built with the QNX toolchain and run by
 the OpenPLC scan engine on QNX.
@@ -23,7 +23,7 @@ Built and tested on QNX 8.0, aarch64le, QEMU `virt` machine, with `qcc` from the
   issue and PRs were opened on 2026-12-03; this repository's first commit is dated 2026-12-04. Details in
   [PORTING.md](docs/PORTING.md#prior-work).
 
-Made for the QNX Global Hackathon 2026. The code, tests, documentation, images and video were written by an AI coding assistant (Claude) at the author's direction; the author chose or approved the project, its scope and its limits.
+Made for the QNX Global Hackathon 2026. The code, tests, documentation, Devpost text, images and video were written by an AI coding assistant (Claude) at the author's direction; the author chose or approved the project, its scope and its limits.
 
 ## Layout
 

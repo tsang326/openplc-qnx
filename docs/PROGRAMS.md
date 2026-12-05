@@ -12,9 +12,9 @@ through upstream's `Makefile.strucpp`, and loaded into one running `plc_main` wi
 nothing about the program's I/O. "I/O checked" means `tools/iocheck.py` drove the program's inputs
 over Modbus and every output matched what the program's source says it should do.
 
-| Program | Source (author / repository, pinned commit) | Licence | ST → C++ | C++ → QNX | Runs | I/O checked |
+| Program | Source (author / repository, pinned commit) | Licence | ST → C++ | q++ build (host) | Runs | I/O checked |
 |---|---|---|---|---|---|---|
-| Two-tank drain (ladder translated to ST) | [arunvenkatadri/rungstone](https://github.com/arunvenkatadri/rungstone/blob/cd8675fa70eb7c3ed85b03a622377e56ece8c570/fixtures/plc/two_tank/openplc/two_tank_openplc.st) | MIT | yes | yes | yes | yes, 9 steps |
+| Two-tank drain (generated from SLC 5/04 ladder by the upstream Rungstone tool; published as a draft for engineer review) | [arunvenkatadri/rungstone](https://github.com/arunvenkatadri/rungstone/blob/cd8675fa70eb7c3ed85b03a622377e56ece8c570/fixtures/plc/two_tank/openplc/two_tank_openplc.st) | MIT | yes | yes | yes | yes, 9 steps |
 | Tank refill / compressor (CybICS) | [mniedermaier/CybICS](https://github.com/mniedermaier/CybICS/blob/e487370feb9e68b856eac883ec9551b17a2a52d0/software/OpenPLC/cybICS.st) | MIT | yes | yes | yes | yes, 6 steps + heartbeat |
 | Three-input AND | [kinsamanka/openplc-uploader](https://github.com/kinsamanka/openplc-uploader/blob/e5eedd93f3f59ad137917468211ddb66e28d5d41/plc_prog.st) | GPL-3.0 | yes | yes | yes | yes, 4 steps |
 | Heater | [Fraunhofer-AISEC/ot-security-testbed](https://github.com/Fraunhofer-AISEC/ot-security-testbed/blob/5ab5285d98020bbdfacc792a1c073b3dc040e078/PLC/PLC-Programs/heater.st) | Apache-2.0 | yes | yes | yes | no (see below) |
@@ -47,11 +47,12 @@ fail on the host, before anything reaches QNX:
 The name clash also stops a sixth file, from a repository without a licence file and so not in the
 table: its own `Scale` function block collides with OSCAT's `SCALE` function.
 
-**Why three were not I/O-checked.** The heater program switches the heater off on over-temperature
+**Why four were not I/O-checked.** The heater program switches the heater off on over-temperature
 or over-pressure. That is a protective function, and this port makes no claim about safety
 functions, so it is not presented as checked. The two FactoryForge files are starter templates:
 their section 2, "Your program", is a comment, so they move values between registers and have no
-control logic to check.
+control logic to check. The OpenPLC v3 default program has no located variables, so there is no
+I/O to drive.
 
 ## Checking a program's I/O
 

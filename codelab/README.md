@@ -4,8 +4,8 @@ You will take a small daemon written the usual Linux way, build it with the QNX 
 what breaks, one error at a time, until it runs on QNX 8.0 and logs to the QNX system logger. Every
 QNX error and output below was produced by doing exactly these steps on QNX 8.0 (aarch64le, QEMU).
 
-The four problems are the same ones met when porting the OpenPLC runtime to QNX. They were first
-reported there by Zen-cronic ([openplc-runtime#287](https://github.com/Autonomy-Logic/openplc-runtime/issues/287),
+The problems are the same ones met when porting the OpenPLC runtime to QNX. Three of them (`prctl`,
+the priority, the run directory) were first reported there by Zen-cronic ([openplc-runtime#287](https://github.com/Autonomy-Logic/openplc-runtime/issues/287),
 [#288](https://github.com/Autonomy-Logic/openplc-runtime/pull/288), opened 2026-12-03); this
 repository's first commit is dated 2026-12-04. They are common in Linux daemons, which is why they are worth learning on a small one.
 
